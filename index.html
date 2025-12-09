@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CollectorPro | The Ultimate Asset Scanner</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- RESET & CORE --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f0f2f5; color: #1a1a1a; line-height: 1.6; }
+        a { text-decoration: none; color: inherit; transition: 0.2s; cursor: pointer; }
+
+        /* --- THEME COLORS --- */
+        :root {
+            --sidebar-bg: #0f172a;
+            --primary-blue: #3b82f6;     /* Sports Cards */
+            --poke-yellow: #facc15;      /* Pokemon */
+            --coin-gold: #eab308;        /* Coins */
+            --comic-purple: #8b5cf6;     /* Comics */
+            --art-pink: #db2777;         /* Art */
+            --wine-red: #9f1239;         /* Wine */
+            --house-teal: #14b8a6;       /* Real Estate */
+            --car-red: #ef4444;          /* Cars */
+            --sidebar-width: 260px;
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { display: flex; min-height: 100vh; }
+        
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            color: white;
+            padding: 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+        .logo { font-size: 22px; font-weight: 800; margin-bottom: 40px; color: white; letter-spacing: 1px; display: flex; align-items: center; gap: 10px; }
+        
+        .menu-group { margin-bottom: 25px; }
+        .menu-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 10px; padding-left: 12px; }
+        .nav-item { 
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px; border-radius: 8px; color: #cbd5e1; font-size: 14px; font-weight: 500;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.1); color: white; }
+
+        /* MAIN AREA */
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 30px; }
+        
+        /* STATS GRID */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border-left: 5px solid #ccc; }
+        .stat-val { font-size: 24px; font-weight: 800; color: #1e293b; margin-top: 5px; }
+        .stat-lbl { font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+
+        /* DASHBOARD SECTIONS */
+        .dash-section { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 30px; display: none; }
+        .dash-section.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .sec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9; }
+        .sec-title { font-size: 20px; font-weight: 700; color: #0f172a; }
+
+        /* ASSET SELECTOR TABS */
+        .asset-tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .asset-tab {
+            padding: 10px 15px; border-radius: 20px; background: #f1f5f9; color: #64748b; font-weight: 600; font-size: 13px; border: none; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 5px; transition: 0.3s;
+        }
+        .asset-tab.active { color: white; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2); transform: translateY(-2px); }
+        
+        /* Color Modifiers */
+        .asset-tab[data-type="card"].active { background: var(--primary-blue); }
+        .asset-tab[data-type="pokemon"].active { background: var(--poke-yellow); color: #333; } /* Dark text for yellow */
+        .asset-tab[data-type="coin"].active { background: var(--coin-gold); }
+        .asset-tab[data-type="comic"].active { background: var(--comic-purple); }
+        .asset-tab[data-type="art"].active { background: var(--art-pink); }
+        .asset-tab[data-type="wine"].active { background: var(--wine-red); }
+        .asset-tab[data-type="realestate"].active { background: var(--house-teal); }
+        .asset-tab[data-type="car"].active { background: var(--car-red); }
+
+        /* INPUT FORMS */
+        .input-box { margin-bottom: 15px; }
+        .input-box label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 5px; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; outline: none; transition: 0.2s; }
+
+        /* SCANNER BOX */
+        .scanner-area { 
+            border: 2px dashed #cbd5e1; background: #f8fafc; border-radius: 12px; 
+            height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin-bottom: 20px; cursor: pointer; transition: 0.3s; position: relative; overflow: hidden;
+        }
+        .scanner-area:hover { border-color: var(--primary-blue); background: #eff6ff; }
+        .scanner-area img { max-height: 100%; max-width: 100%; display: none; z-index: 5; }
+        
+        /* SCANNING ANIMATION */
+        .scan-laser {
+            position: absolute; width: 100%; height: 2px; background: red; box-shadow: 0 0 10px red;
+            top: 0; left: 0; animation: scanAnim 2s infinite; display: none; z-index: 10;
+        }
+        @keyframes scanAnim { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+
+        /* TABLES */
+        .asset-table { width: 100%; border-collapse: collapse; }
+        .asset-table th { text-align: left; padding: 12px; font-size: 12px; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+        .asset-table td { padding: 14px 12px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+        .tag { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: white; display: inline-block;}
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; }
+            .asset-tabs { padding-bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <aside class="sidebar">
+        <div class="logo"><i class="fas fa-layer-group"></i> CollectorPro</div>
+        
+        <div class="menu-group">
+            <div class="menu-label">Main</div>
+            <a onclick="nav('dash')" class="nav-item active" id="btn-dash"><i class="fas fa-chart-pie"></i> Dashboard</a>
+            <a onclick="nav('add')" class="nav-item" id="btn-add"><i class="fas fa-plus-circle"></i> Add Asset</a>
+            <a onclick="nav('portfolio')" class="nav-item" id="btn-portfolio"><i class="fas fa-wallet"></i> My Portfolio</a>
+        </div>
+
+        <div class="menu-group">
+            <div class="menu-label">Connect</div>
+            <a onclick="nav('advisor')" class="nav-item" id="btn-advisor"><i class="fas fa-user-tie"></i> Find an Advisor</a>
+            <a onclick="nav('banks')" class="nav-item" id="btn-banks"><i class="fas fa-landmark"></i> Link Banks</a>
+        </div>
+
+        <div class="menu-group" style="margin-top: auto;">
+            <div class="menu-label">Owner Area</div>
+            <a onclick="nav('admin')" class="nav-item" style="color: #f59e0b;"><i class="fas fa-lock"></i> Leads Portal</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        
+        <div id="view-dash" class="dash-section active">
+            <div class="sec-header">
+                <div class="sec-title">Wealth Overview</div>
+                <button class="asset-tab active" style="background:#0f172a; color:white;">Export Report</button>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card" style="border-color: #0f172a;">
+                    <div class="stat-lbl">Total Net Worth</div>
+                    <div class="stat-val" id="total-nw">$0</div>
+                </div>
+                <div class="stat-card" style="border-color: var(--poke-yellow);">
+                    <div class="stat-lbl">Pokémon & TCG</div>
+                    <div class="stat-val" id="total-poke">$0</div>
+                </div>
+                <div class="stat-card" style="border-color: var(--art-pink);">
+                    <div class="stat-lbl">Fine Art</div>
+                    <div class="stat-val" id="total-art">$0</div>
+                </div>
+                <div class="stat-card" style="border-color: var(--wine-red);">
+                    <div class="stat-lbl">Wine/Spirits</div>
+                    <div class="stat-val" id="total-wine">$0</div>
+                </div>
+            </div>
+
+            <div style="height: 400px; background: #f8fafc; padding: 20px; border-radius: 12px;">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <div id="view-add" class="dash-section">
+            <div class="sec-header">
+                <div class="sec-title">Visualizer & Scanner</div>
+            </div>
+
+            <div class="asset-tabs">
+                <button class="asset-tab active" data-type="card" onclick="setAssetType('card')"><i class="fas fa-id-card"></i> Sports</button>
+                <button class="asset-tab" data-type="pokemon" onclick="setAssetType('pokemon')"><i class="fas fa-bolt"></i> Pokémon</button>
+                <button class="asset-tab" data-type="comic" onclick="setAssetType('comic')"><i class="fas fa-mask"></i> Comics</button>
+                <button class="asset-tab" data-type="coin" onclick="setAssetType('coin')"><i class="fas fa-coins"></i> Coins</button>
+                <button class="asset-tab" data-type="art" onclick="setAssetType('art')"><i class="fas fa-palette"></i> Art</button>
+                <button class="asset-tab" data-type="wine" onclick="setAssetType('wine')"><i class="fas fa-wine-bottle"></i> Wine</button>
+                <button class="asset-tab" data-type="realestate" onclick="setAssetType('realestate')"><i class="fas fa-home"></i> Property</button>
+                <button class="asset-tab" data-type="car" onclick="setAssetType('car')"><i class="fas fa-car"></i> Cars</button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                
+                <div id="input-container">
+                    
+                    <div id="scanner-interface">
+                        <div class="scanner-area" onclick="document.getElementById('file-input').click()">
+                            <div class="scan-laser" id="laser"></div>
+                            <img id="scan-preview" src="">
+                            <div id="scan-placeholder" style="text-align: center; color: #94a3b8;">
+                                <i class="fas fa-camera" style="font-size: 40px; margin-bottom: 10px;"></i><br>
+                                <strong id="scan-instruction">Scan Item</strong><br>
+                                <span style="font-size: 12px;">AI Identification Ready</span>
+                            </div>
+                        </div>
+                        <input type="file" id="file-input" hidden accept="image/*" onchange="handleFile(this)">
+                        
+                        <div style="text-align: center;">
+                            <span style="font-size: 12px; color: #666;">Or enter manually if scan fails</span>
+                        </div>
+                    </div>
+
+                    <div id="form-interface" style="display: none;">
+                        <div class="input-box">
+                            <label id="lbl-1">Asset Name</label>
+                            <input type="text" id="inp-1" class="form-control" placeholder="...">
+                        </div>
+                        <div class="input-box">
+                            <label id="lbl-2">Purchase Price</label>
+                            <input type="number" id="inp-price" class="form-control" placeholder="0.00">
+                        </div>
+                        <div class="input-box">
+                            <label id="lbl-3">Details</label>
+                            <input type="text" id="inp-3" class="form-control" placeholder="...">
+                        </div>
+                        <button class="asset-tab" style="background: var(--sidebar-bg); color: white; width: 100%; justify-content: center;" onclick="manualAdd()">Add Manually</button>
+                    </div>
+
+                </div>
+
+                <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                    <h4 style="margin-bottom: 15px;">AI Analysis Result</h4>
+                    
+                    <div id="result-loading" style="display:none; color: #64748b; text-align: center; padding: 20px;">
+                        <i class="fas fa-circle-notch fa-spin" style="font-size: 30px; margin-bottom: 10px;"></i><br>
+                        Identifying Asset...<br>
+                        <small>Checking <span id="db-name">Database</span>...</small>
+                    </div>
+
+                    <div id="result-content" style="display:none;">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div>
+                                <h2 id="res-title" style="font-size: 18px; color: #0f172a; margin-bottom: 5px;">---</h2>
+                                <div id="res-subtitle" style="font-size: 13px; color: #64748b;">---</div>
+                            </div>
+                            <span id="res-grade" class="tag" style="background: #64748b;">RAW</span>
+                        </div>
+                        
+                        <div style="margin-top: 20px; padding: 15px; background: white; border-radius: 8px; border: 1px solid #e2e8f0;">
+                            <div style="font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 700;">Est. Market Value</div>
+                            <div id="res-value" style="font-size: 28px; font-weight: 800; color: #10b981;">$0.00</div>
+                            <div style="font-size: 12px; color: #64748b; margin-top: 5px;">Based on recent auction sales</div>
+                        </div>
+
+                        <button onclick="confirmAdd()" style="margin-top: 20px; width: 100%; padding: 12px; background: #10b981; color: white; border: none; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                            <i class="fas fa-check"></i> Add to Portfolio
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="view-portfolio" class="dash-section">
+            <div class="sec-header">
+                <div class="sec-title">My Assets</div>
+            </div>
+            <table class="asset-table">
+                <thead><tr><th>Category</th><th>Item</th><th>Cost Basis</th><th>Market Value</th></tr></thead>
+                <tbody id="portfolio-body"></tbody>
+            </table>
+        </div>
+
+        <div id="view-advisor" class="dash-section">
+            <div class="sec-header"><div class="sec-title">Find a Wealth Pro</div></div>
+            <div style="max-width: 500px; margin: 0 auto;">
+                <p>Connect with niche experts for your specific assets.</p>
+                <input type="text" class="form-control" placeholder="Your Name" style="margin-bottom: 15px;">
+                <select class="form-control" style="margin-bottom: 15px;">
+                    <option>Advisory for High-End Pokémon Cards</option>
+                    <option>Fine Art Insurance & Storage</option>
+                    <option>Wine Investment Strategy</option>
+                </select>
+                <button onclick="alert('Request sent!')" style="width: 100%; padding: 15px; background: var(--primary-blue); color: white; border: none; border-radius: 6px; font-weight: bold;">Request Expert</button>
+            </div>
+        </div>
+
+        <div id="view-admin" class="dash-section">
+            <div class="sec-header"><div class="sec-title" style="color: #f59e0b;">Admin Portal</div></div>
+            <table class="asset-table">
+                <thead><tr><th>Date</th><th>Lead</th><th>Interest</th><th>Status</th></tr></thead>
+                <tbody>
+                    <tr><td>Dec 07</td><td>Ash Ketchum</td><td>Pokémon Valuation</td><td><span class="tag" style="background:orange;">New</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    // --- STATE MANAGEMENT ---
+    let currentType = 'card';
+    let wealthData = { 
+        card: 0, pokemon: 0, coin: 0, comic: 0, 
+        art: 0, wine: 0, realestate: 0, car: 0 
+    };
+    
+    // --- CHART SETUP ---
+    const ctx = document.getElementById('mainChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Sports', 'Pokémon', 'Coins', 'Comics', 'Art', 'Wine', 'Property', 'Cars'],
+            datasets: [{
+                data: [0, 0, 0, 0, 0, 0, 0, 0],
+                backgroundColor: [
+                    '#3b82f6', '#facc15', '#eab308', '#8b5cf6', 
+                    '#db2777', '#9f1239', '#14b8a6', '#ef4444'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
+    });
+
+    // --- NAVIGATION ---
+    function nav(viewId) {
+        document.querySelectorAll('.dash-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        document.getElementById('btn-' + viewId).classList.add('active');
+    }
+
+    // --- ASSET TYPE SWITCHER ---
+    function setAssetType(type) {
+        currentType = type;
+        
+        document.querySelectorAll('.asset-tab').forEach(el => el.classList.remove('active'));
+        document.querySelector(`.asset-tab[data-type="${type}"]`).classList.add('active');
+
+        // Logic: Scanner vs Form
+        const scannerUI = document.getElementById('scanner-interface');
+        const formUI = document.getElementById('form-interface');
+        const instr = document.getElementById('scan-instruction');
+
+        if (type === 'realestate' || type === 'car') {
+            scannerUI.style.display = 'none';
+            formUI.style.display = 'block';
+            
+            const lbl1 = document.getElementById('lbl-1');
+            const lbl3 = document.getElementById('lbl-3');
+            if (type === 'realestate') { lbl1.innerText="Address"; lbl3.innerText="Type"; }
+            else { lbl1.innerText="Make/Model"; lbl3.innerText="Year/VIN"; }
+            
+        } else {
+            // ALL VISUAL ASSETS (Cards, Pokemon, Art, Wine, Coins, Comics) USE SCANNER
+            scannerUI.style.display = 'flex';
+            formUI.style.display = 'none';
+            
+            // Custom Instructions
+            if(type === 'pokemon') instr.innerText = "Scan Pokémon Card";
+            else if(type === 'wine') instr.innerText = "Scan Bottle Label";
+            else if(type === 'art') instr.innerText = "Scan Painting/Print";
+            else if(type === 'comic') instr.innerText = "Scan Cover Art";
+            else instr.innerText = "Scan Item";
+        }
+        
+        document.getElementById('result-content').style.display = 'none';
+    }
+
+    // --- SIMULATE SCAN ---
+    let tempAsset = {};
+
+    function handleFile(input) {
+        if(input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('scan-preview').src = e.target.result;
+                document.getElementById('scan-preview').style.display = 'block';
+                document.getElementById('laser').style.display = 'block'; // Turn on Laser
+                analyzeAsset(true);
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function manualAdd() {
+        const inp1 = document.getElementById('inp-1').value;
+        const price = document.getElementById('inp-price').value;
+        if(!inp1 || !price) { alert("Please fill in details"); return; }
+        analyzeAsset(false, inp1, price);
+    }
+
+    function analyzeAsset(isScan, nameOverride, priceOverride) {
+        document.getElementById('result-loading').style.display = 'block';
+        document.getElementById('result-content').style.display = 'none';
+
+        // Update loading text based on type
+        const dbName = document.getElementById('db-name');
+        if(currentType === 'pokemon') dbName.innerText = "TCG Player & PSA";
+        else if(currentType === 'wine') dbName.innerText = "Liv-ex & Vivino";
+        else if(currentType === 'art') dbName.innerText = "ArtPrice & Masterworks";
+        else dbName.innerText = "Global Market Data";
+
+        setTimeout(() => {
+            document.getElementById('result-loading').style.display = 'none';
+            document.getElementById('result-content').style.display = 'block';
+            document.getElementById('laser').style.display = 'none'; // Stop Laser
+
+            // --- FAKE IDENTIFICATION LOGIC ---
+            if (currentType === 'pokemon') {
+                tempAsset = {
+                    name: "Charizard - Base Set (Unlimited)",
+                    sub: "Holo Rare | 4/102",
+                    grade: "PSA 9",
+                    val: 1850,
+                    cost: 200,
+                    color: '#facc15',
+                    tag: 'POKEMON'
+                };
+            } else if (currentType === 'wine') {
+                tempAsset = {
+                    name: "Screaming Eagle Cabernet (2018)",
+                    sub: "Napa Valley | 98 pts",
+                    grade: "MINT LABEL",
+                    val: 3200,
+                    cost: 1100,
+                    color: '#9f1239',
+                    tag: 'WINE'
+                };
+            } else if (currentType === 'art') {
+                tempAsset = {
+                    name: "Keith Haring: Barker Dog",
+                    sub: "Silkscreen | 1990",
+                    grade: "SIGNED",
+                    val: 45000,
+                    cost: 22000,
+                    color: '#db2777',
+                    tag: 'ART'
+                };
+            } else if (currentType === 'comic') {
+                tempAsset = { name: "X-Men #1 (1963)", sub: "First App. X-Men", grade: "CGC 6.0", val: 12000, cost: 5000, color: '#8b5cf6', tag: 'COMIC' };
+            } else if (currentType === 'coin') {
+                tempAsset = { name: "Morgan Silver Dollar (1889-CC)", sub: "Carson City Mint", grade: "PCGS MS62", val: 8500, cost: 4000, color: '#eab308', tag: 'COIN' };
+            } else if (currentType === 'card') {
+                tempAsset = { name: "1952 Topps Mickey Mantle", sub: "Reprint / Authentic", grade: "PSA 8", val: 1500, cost: 100, color: '#3b82f6', tag: 'SPORT' };
+            } else if (currentType === 'realestate') {
+                tempAsset = { name: nameOverride || "Luxury Condo", sub: "Downtown District", grade: "TURNKEY", val: parseFloat(priceOverride)*1.1 || 500000, cost: parseFloat(priceOverride)||450000, color: '#14b8a6', tag: 'PROP' };
+            } else {
+                tempAsset = { name: nameOverride || "Porsche 911 Turbo", sub: "930 Generation", grade: "DRIVER", val: 125000, cost: 90000, color: '#ef4444', tag: 'AUTO' };
+            }
+
+            // Update UI
+            document.getElementById('res-title').innerText = tempAsset.name;
+            document.getElementById('res-subtitle').innerText = tempAsset.sub;
+            document.getElementById('res-grade').innerText = tempAsset.grade;
+            document.getElementById('res-value').innerText = "$" + tempAsset.val.toLocaleString();
+
+        }, 2000);
+    }
+
+    function confirmAdd() {
+        wealthData[currentType] += tempAsset.val;
+        
+        // Update Chart
+        chart.data.datasets[0].data = [
+            wealthData.card, wealthData.pokemon, wealthData.coin, 
+            wealthData.comic, wealthData.art, wealthData.wine, 
+            wealthData.realestate, wealthData.car
+        ];
+        chart.update();
+        
+        // Update Stats
+        document.getElementById('total-nw').innerText = "$" + Object.values(wealthData).reduce((a,b)=>a+b,0).toLocaleString();
+        document.getElementById('total-poke').innerText = "$" + wealthData.pokemon.toLocaleString();
+        document.getElementById('total-art').innerText = "$" + wealthData.art.toLocaleString();
+        document.getElementById('total-wine').innerText = "$" + wealthData.wine.toLocaleString();
+
+        // Add to Table
+        const tbody = document.getElementById('portfolio-body');
+        const row = `<tr>
+            <td><span class="tag" style="background:${tempAsset.color}; color:${currentType==='pokemon'?'#333':'white'}">${tempAsset.tag}</span></td>
+            <td>${tempAsset.name}<br><small style="color:#64748b">${tempAsset.sub}</small></td>
+            <td>$${tempAsset.cost.toLocaleString()}</td>
+            <td style="font-weight:bold; color:#10b981">$${tempAsset.val.toLocaleString()}</td>
+        </tr>`;
+        tbody.innerHTML = row + tbody.innerHTML;
+
+        alert(tempAsset.name + " added!");
+    }
+</script>
+
+</body>
+</html>
