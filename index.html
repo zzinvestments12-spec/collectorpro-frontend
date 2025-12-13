@@ -149,6 +149,28 @@
     <main class="main-content">
         
         <div id="view-dash" class="dash-section active">
+            
+            <div style="margin-bottom: 25px; text-align: center;">
+                <button onclick="nav('add')" style="
+                    background: var(--primary-blue); 
+                    color: white; 
+                    border: none; 
+                    padding: 15px 30px; 
+                    border-radius: 50px; 
+                    font-size: 16px; 
+                    font-weight: bold; 
+                    width: 100%; 
+                    max-width: 350px; 
+                    cursor: pointer; 
+                    box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 10px;
+                ">
+                    <i class="fas fa-camera"></i> SCAN CARD NOW
+                </button>
+            </div>
             <div class="sec-header">
                 <div class="sec-title">Wealth Overview</div>
                 <button class="asset-tab active" style="background:#0f172a; color:white;">Export Report</button>
@@ -194,9 +216,7 @@
                 <button class="asset-tab" data-type="car" onclick="setAssetType('car')"><i class="fas fa-car"></i> Cars</button>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
-                
-                <div id="input-container">
+            <div style="display: grid; grid-template-columns: 1fr; gap: 40px;"> <div id="input-container">
                     
                     <div id="scanner-interface">
                         <div class="scanner-area" onclick="document.getElementById('file-input').click()">
@@ -334,7 +354,8 @@
         document.querySelectorAll('.dash-section').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
         document.getElementById('view-' + viewId).classList.add('active');
-        document.getElementById('btn-' + viewId).classList.add('active');
+        const btn = document.getElementById('btn-' + viewId);
+        if(btn) btn.classList.add('active');
     }
 
     // --- ASSET TYPE SWITCHER ---
@@ -497,4 +518,4 @@
 </script>
 
 </body>
-</html>
+<</html>
